@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Наш Месяц ❤️</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root {
+            --pink-light: #ffe4e1;
+            --pink-main: #ffb6c1;
+            --pink-dark: #ff69b4;
+            --rose: #ff1493;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--pink-light), #ffffff);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #4a4a4a;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 400px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(255, 105, 180, 0.2);
+            text-align: center;
+            position: relative;
+            z-index: 10;
+        }
+
+        h1 { color: var(--rose); margin-bottom: 10px; }
+        .btn {
+            background: linear-gradient(to right, var(--pink-dark), var(--rose));
+            color: white; border: none; padding: 12px 25px; border-radius: 25px;
+            font-size: 16px; cursor: pointer; transition: transform 0.2s;
+            margin-top: 20px; width: 100%;
+        }
+        .btn:active { transform: scale(0.95); }
+
+        input {
+            width: 100%; padding: 12px; margin: 15px 0;
+            border: 2px solid var(--pink-light); border-radius: 10px;
+            box-sizing: border-box; outline: none; font-size: 16px; text-align: center;
+        }
+
+        .warning-text { font-size: 12px; color: #d63384; font-weight: bold; display: block; }
+        .progress-container { width: 100%; height: 8px; background: #eee; border-radius: 10px; margin-bottom: 20px; }
+        #progress-bar { height: 100%; width: 0%; background: var(--rose); border-radius: 10px; transition: width 0.3s; }
+        
+        .heart-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+        .floating-heart { position: absolute; color: var(--pink-main); animation: float 4s infinite ease-in; opacity: 0; top: -50px;}
+        @keyframes float {
+            0% { transform: translateY(110vh) scale(0); opacity: 0; }
+            50% { opacity: 0.6; }
+            100% { transform: translateY(-10vh) scale(1.5); opacity: 0; }
+        }
+
+        .hidden { display: none; }
+        #certificate-img { width: 100%; border-radius: 10px; margin-top: 15px; border: 2px solid var(--pink-light); }
+        
+        @media print {
+            body * { visibility: hidden; }
+            #print-section, #print-section * { visibility: visible; }
+            #print-section { display: block; position: absolute; left: 0; top: 0; width: 100%; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="heart-bg" id="heart-bg"></div>
+
+    <div class="container">
+        <div id="screen-start">
+            <div style="font-size: 50px;">❤️</div>
+            <h1>Привет, любимый!</h1>
+            <p>Это подарок на наш первый месяц 💕</p>
+            <span class="warning-text">✍️ Отвечай на все вопросы латиницей!</span>
+            <button class="btn" onclick="startQuiz()">Начать опросник</button>
+            <button class="btn" style="background: #999; margin-top: 10px; font-size: 12px;" onclick="window.print()">Распечатать QR</button>
+        </div>
+
+        <div id="screen-quiz" class="hidden">
+            <div class="progress-container"><div id="progress-bar"></div></div>
+            <p id="q-number" style="font-weight: bold; color: var(--rose);"></p>
+            <h3 id="q-text"></h3>
+            <span class="warning-text">✍️ Отвечай на все вопросы латиницей!</span>
+            <input type="text" id="user-answer" placeholder="Твой ответ..." autocomplete="off">
+            <button class="btn" onclick="checkAnswer()">Проверить</button>
+            <p id="feedback" style="margin-top: 15px; font-weight: bold;"></p>
+        </div>
+
+        <div id="screen-success" class="hidden">
+            <h1>Поздравляю! 🎉</h1>
+            <img src="gift.jpg" id="certificate-img" alt="Сертификат">
+            <button class="btn" onclick="startBonus()">Еще хочу! 🔥</button>
+        </div>
+
+        <div id="screen-bonus" class="hidden">
+            <h2 style="color: var(--rose);">Секретный уровень 😈</h2>
+            <p id="bonus-q-text"></p>
+            <input type="text" id="bonus-answer" placeholder="Пиши честно..." autocomplete="off">
+            <button class="btn" onclick="checkBonus()">Проверить</button>
+            <button id="give-up" class="btn hidden" style="background: #aaa;" onclick="endGame()">Сдаюсь! 😂</button>
+            <p id="bonus-feedback" style="margin-top: 15px; font-weight: bold;"></p>
+        </div>
+
+        <div id="screen-final" class="hidden">
+            <h1>Теперь всё! 😂</h1>
+            <p>Ты прошел все проверки на прочность. Люблю тебя бесконечно! 💕</p>
+            <div style="font-size: 50px;">👩‍❤️‍👨</div>
+        </div>
+    </div>
+
+    <div id="print-section" style="display:none;">
+        <h2>Наведи камеру! 💕</h2>
+        <div id="qrcode" style="display: flex; justify-content: center; margin: 20px;"></div>
+        <p>✍️ Отвечай латиницей!</p>
+    </div>
+
+    <script>
+        const questions = [
+            { q: "Наша дата?", a: ["20.02.2026", "20.02", "20.02.26"] },
+            { q: "Как ты меня называешь?", a: ["wymwygym"] },
+            { q: "Как или где мы познакомились?", a: ["voleibol", "volleyball", "волейбол"] },
+            { q: "Фильм, который ассоциируется у меня с тобой?", a: ["gornichnaya", "горничная"] },
+            { q: "Размер моей ноги?", a: ["36", "37", "36 or 37", "36-37"] },
+            { q: "Первое место, куда мы зашли перекусить?", a: ["iu", "I.U."] },
+            { q: "Наша любимая актриса?", a: ["anne hathaway", "anne", "hathaway"] },
+            { q: "Ты меня любишь?", a: ["konechno", "конечно", "da", "да", "yes", "lyublyu"] }
+        ];
+
+        let currentQ = 0;
+        let bonusStep = 1;
+        let trollAttempts = 0;
+
+        function startQuiz() {
+            document.getElementById('screen-start').classList.add('hidden');
+            document.getElementById('screen-quiz').classList.remove('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            document.getElementById('q-number').innerText = `Вопрос ${currentQ + 1} из ${questions.length}`;
+            document.getElementById('q-text').innerText = questions[currentQ].q;
+            document.getElementById('user-answer').value = '';
+            document.getElementById('feedback').innerText = '';
+            document.getElementById('progress-bar').style.width = (currentQ / questions.length * 100) + '%';
+        }
+
+        function checkAnswer() {
+            const ans = document.getElementById('user-answer').value.toLowerCase().trim();
+            const correct = questions[currentQ].a.some(a => ans.includes(a.toLowerCase()) || a.toLowerCase().includes(ans));
+            const feed = document.getElementById('feedback');
+            if(correct) {
+                feed.innerText = "Правильно! 🎉"; feed.style.color = "green";
+                confetti({particleCount: 40});
+                setTimeout(() => {
+                    currentQ++;
+                    if(currentQ < questions.length) showQuestion();
+                    else {
+                        document.getElementById('screen-quiz').classList.add('hidden');
+                        document.getElementById('screen-success').classList.remove('hidden');
+                    }
+                }, 1500);
+            } else {
+                feed.innerText = "Неправильно! Попробуй еще раз 💕"; feed.style.color = "red";
+                document.getElementById('user-answer').value = '';
+            }
+        }
+
+        function startBonus() {
+            document.getElementById('screen-success').classList.add('hidden');
+            document.getElementById('screen-bonus').classList.remove('hidden');
+            document.getElementById('bonus-q-text').innerText = "1. Размер моей груди? (цифрой)";
+        }
+
+        function checkBonus() {
+            const ans = document.getElementById('bonus-answer').value.trim();
+            const feed = document.getElementById('bonus-feedback');
+            
+            if(bonusStep === 1) {
+                if(ans === "2") {
+                    feed.innerText = "Ого, внимательный! 😂"; feed.style.color = "green";
+                    setTimeout(() => {
+                        bonusStep = 2;
+                        document.getElementById('bonus-q-text').innerText = "2. Размер твоего ...? (напиши число)";
+                        document.getElementById('bonus-answer').value = "";
+                        feed.innerText = "";
+                    }, 2000);
+                } else {
+                    feed.innerText = "Серьезно? Попробуй еще раз! 😂"; feed.style.color = "red";
+                }
+            } else {
+                trollAttempts++;
+                const jokes = [
+                    "Мне кажется ты врешь! 🤔", 
+                    "Давай проверим? 📏", 
+                    "Не занимаемся самообманом! 😂", 
+                    "Ого, какие фантазии! ✨",
+                    "Ну-ну, рассказывай больше... 😏"
+                ];
+                feed.innerText = jokes[Math.floor(Math.random() * jokes.length)];
+                feed.style.color = "orange";
+                document.getElementById('bonus-answer').value = "";
+                if(trollAttempts >= 5) document.getElementById('give-up').classList.remove('hidden');
+            }
+        }
+
+        function endGame() {
+            document.getElementById('screen-bonus').classList.add('hidden');
+            document.getElementById('screen-final').classList.remove('hidden');
+            confetti({particleCount: 150, spread: 70});
+        }
+
+        new QRCode(document.getElementById("qrcode"), { text: window.location.href, width: 150, height: 150 });
+        
+        const bg = document.getElementById('heart-bg');
+        for(let i=0; i<15; i++) {
+            let h = document.createElement('div'); h.className = 'floating-heart'; h.innerHTML = '❤️';
+            h.style.left = Math.random()*100+'vw'; h.style.animationDelay = Math.random()*4+'s';
+            bg.appendChild(h);
+        }
+    </script>
+</body>
+</html>
